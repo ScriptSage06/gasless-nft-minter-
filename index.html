@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gasless NFT Minter — Powered by UGF</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --black: #060608;
+    --deep: #0a0b12;
+    --card: #0e1020;
+    --card2: #121428;
+    --border: rgba(120,130,255,0.12);
+    --border2: rgba(120,130,255,0.22);
+    --blue: #4f8fff;
+    --blue2: #2d6cff;
+    --purple: #7c5cfc;
+    --purple2: #a87cff;
+    --cyan: #36d1f0;
+    --green: #36f0a8;
+    --white: #f5f6ff;
+    --muted: rgba(200,205,255,0.5);
+    --muted2: rgba(200,205,255,0.25);
+    --font-head: 'Syne', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 48px;
+    height: 68px;
+    background: rgba(6,6,8,0.7);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-logo {
+    font-family: var(--font-head);
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    background: linear-gradient(135deg, var(--blue), var(--purple2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .nav-logo span {
+    background: none;
+    -webkit-text-fill-color: rgba(200,205,255,0.5);
+    font-weight: 400;
+    font-size: 14px;
+    margin-left: 10px;
+    font-family: var(--font-mono);
+    letter-spacing: 0.5px;
+  }
+  .nav-links { display: flex; align-items: center; gap: 32px; }
+  .nav-links a {
+    color: var(--muted); font-size: 14px; text-decoration: none;
+    font-weight: 400; letter-spacing: 0.1px; transition: color .2s;
+  }
+  .nav-links a:hover { color: var(--white); }
+  .nav-cta {
+    background: linear-gradient(135deg, var(--blue2), var(--purple));
+    color: #fff; border: none; border-radius: 10px;
+    padding: 9px 22px; font-size: 14px; font-weight: 500;
+    font-family: var(--font-body); cursor: pointer;
+    box-shadow: 0 0 24px rgba(79,143,255,0.25);
+    transition: box-shadow .2s, transform .15s;
+  }
+  .nav-cta:hover { box-shadow: 0 0 36px rgba(79,143,255,0.45); transform: translateY(-1px); }
+
+  /* ── HERO SECTION ── */
+  .hero {
+    min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center;
+    position: relative;
+    padding: 120px 24px 80px;
+    overflow: hidden;
+  }
+
+  /* Particle canvas bg */
+  #particle-canvas {
+    position: absolute; inset: 0; z-index: 0;
+    opacity: 0.6;
+  }
+
+  /* Glowing orbs */
+  .orb {
+    position: absolute; border-radius: 50%; filter: blur(80px);
+    pointer-events: none; z-index: 0;
+  }
+  .orb-1 { width: 600px; height: 600px; top: -150px; left: -100px; background: rgba(79,143,255,0.12); }
+  .orb-2 { width: 500px; height: 500px; bottom: -100px; right: -80px; background: rgba(124,92,252,0.14); }
+  .orb-3 { width: 300px; height: 300px; top: 40%; left: 50%; transform: translate(-50%,-50%); background: rgba(54,209,240,0.08); }
+
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(79,143,255,0.1);
+    border: 1px solid rgba(79,143,255,0.25);
+    border-radius: 100px;
+    padding: 6px 16px;
+    font-size: 12.5px; font-weight: 500; letter-spacing: 0.5px;
+    color: var(--blue); margin-bottom: 32px;
+    position: relative; z-index: 1;
+    animation: fadeUp .6s ease both;
+  }
+  .badge-dot {
+    width: 7px; height: 7px; background: var(--cyan);
+    border-radius: 50%; animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(.8)} }
+
+  h1 {
+    font-family: var(--font-head);
+    font-size: clamp(52px, 8vw, 96px);
+    font-weight: 800;
+    line-height: 1.0;
+    letter-spacing: -3px;
+    position: relative; z-index: 1;
+    animation: fadeUp .7s .1s ease both;
+  }
+  .h1-line1 { display: block; color: var(--white); }
+  .h1-line2 {
+    display: block;
+    background: linear-gradient(135deg, var(--blue) 0%, var(--purple2) 50%, var(--cyan) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .h1-line3 { display: block; color: var(--white); }
+
+  .hero-sub {
+    max-width: 560px; margin: 28px auto 0;
+    font-size: 18px; font-weight: 300;
+    color: rgba(200,205,255,0.65);
+    line-height: 1.65;
+    position: relative; z-index: 1;
+    animation: fadeUp .7s .2s ease both;
+  }
+  .hero-sub strong { color: rgba(200,205,255,0.9); font-weight: 500; }
+
+  .hero-actions {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 44px;
+    position: relative; z-index: 1;
+    animation: fadeUp .7s .3s ease both;
+  }
+  .btn-primary {
+    display: flex; align-items: center; gap: 10px;
+    background: linear-gradient(135deg, var(--blue2), var(--purple));
+    color: #fff; border: none; border-radius: 12px;
+    padding: 15px 32px; font-size: 16px; font-weight: 600;
+    font-family: var(--font-body); cursor: pointer;
+    box-shadow: 0 0 40px rgba(79,143,255,0.3), 0 0 80px rgba(124,92,252,0.15);
+    transition: all .2s; letter-spacing: -0.2px;
+  }
+  .btn-primary:hover {
+    box-shadow: 0 0 60px rgba(79,143,255,0.5), 0 0 100px rgba(124,92,252,0.25);
+    transform: translateY(-2px) scale(1.02);
+  }
+  .btn-secondary {
+    background: transparent; border: 1px solid var(--border2);
+    color: var(--muted); border-radius: 12px;
+    padding: 15px 28px; font-size: 15px; font-weight: 400;
+    font-family: var(--font-body); cursor: pointer;
+    transition: all .2s;
+  }
+  .btn-secondary:hover { border-color: rgba(120,130,255,0.4); color: var(--white); }
+
+  .wallet-icon { font-size: 18px; }
+
+  .hero-stats {
+    display: flex; align-items: center; gap: 48px;
+    margin-top: 72px;
+    position: relative; z-index: 1;
+    animation: fadeUp .7s .4s ease both;
+  }
+  .stat { text-align: center; }
+  .stat-num {
+    font-family: var(--font-head);
+    font-size: 28px; font-weight: 700;
+    background: linear-gradient(135deg, var(--white), rgba(200,205,255,0.7));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .stat-label { font-size: 12px; color: var(--muted); margin-top: 2px; letter-spacing: 0.3px; }
+  .stat-divider { width: 1px; height: 40px; background: var(--border); }
+
+  /* Floating NFT cards */
+  .floating-cards {
+    position: absolute; inset: 0; z-index: 0; pointer-events: none;
+    overflow: hidden;
+  }
+  .float-card {
+    position: absolute;
+    width: 120px; height: 150px;
+    border-radius: 16px;
+    border: 1px solid rgba(120,130,255,0.2);
+    background: rgba(14,16,32,0.7);
+    backdrop-filter: blur(10px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    animation: floatAnim linear infinite;
+  }
+  .float-card:nth-child(1) { left: 5%; top: 20%; animation-duration: 8s; animation-delay: 0s; }
+  .float-card:nth-child(2) { right: 6%; top: 30%; animation-duration: 10s; animation-delay: -3s; }
+  .float-card:nth-child(3) { left: 12%; bottom: 20%; animation-duration: 9s; animation-delay: -5s; }
+  .float-card:nth-child(4) { right: 10%; bottom: 15%; animation-duration: 7s; animation-delay: -2s; }
+
+  @keyframes floatAnim {
+    0%   { transform: translateY(0px) rotate(-1deg); }
+    25%  { transform: translateY(-12px) rotate(1deg); }
+    50%  { transform: translateY(-6px) rotate(-0.5deg); }
+    75%  { transform: translateY(-18px) rotate(1.5deg); }
+    100% { transform: translateY(0px) rotate(-1deg); }
+  }
+
+  .float-card-art {
+    width: 80px; height: 80px; border-radius: 10px; margin-bottom: 10px;
+  }
+  .float-card-label {
+    font-size: 10px; font-family: var(--font-mono);
+    color: var(--muted); letter-spacing: 0.5px;
+  }
+  .float-card-id {
+    font-size: 11px; font-weight: 600;
+    color: var(--blue); font-family: var(--font-head);
+    margin-top: 2px;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── SECTION LABEL ── */
+  .section-label {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 11px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--blue); margin-bottom: 16px;
+  }
+  .section-label::before {
+    content: ''; width: 24px; height: 1px; background: var(--blue);
+  }
+
+  /* ── MINTING SCREEN ── */
+  .section {
+    padding: 120px 24px;
+    position: relative;
+  }
+  .container { max-width: 1100px; margin: 0 auto; }
+  .section-head { text-align: center; margin-bottom: 72px; }
+  .section-title {
+    font-family: var(--font-head);
+    font-size: clamp(36px,5vw,56px);
+    font-weight: 800; letter-spacing: -1.5px;
+    line-height: 1.1;
+    margin-bottom: 16px;
+  }
+  .section-desc {
+    font-size: 17px; color: var(--muted);
+    max-width: 480px; margin: 0 auto; line-height: 1.65;
+  }
+
+  .mint-grid {
+    display: grid; grid-template-columns: 1fr 1.1fr; gap: 40px;
+    align-items: center;
+  }
+
+  /* NFT Preview Card */
+  .nft-preview-wrap {
+    display: flex; flex-direction: column; align-items: center; gap: 24px;
+  }
+  .nft-card-3d {
+    width: 100%; max-width: 340px;
+    background: linear-gradient(145deg, #141628, #0e1020);
+    border: 1px solid var(--border2);
+    border-radius: 24px;
+    padding: 24px;
+    box-shadow: 0 0 60px rgba(79,143,255,0.12), 0 40px 80px rgba(0,0,0,0.6);
+    position: relative; overflow: hidden;
+    transition: transform .3s, box-shadow .3s;
+    cursor: default;
+  }
+  .nft-card-3d:hover {
+    transform: translateY(-6px) rotateX(3deg);
+    box-shadow: 0 0 80px rgba(79,143,255,0.22), 0 60px 100px rgba(0,0,0,0.7);
+  }
+  .nft-card-glow {
+    position: absolute; top: -60px; right: -60px;
+    width: 200px; height: 200px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(79,143,255,0.2) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .nft-art {
+    width: 100%; aspect-ratio: 1;
+    border-radius: 16px; overflow: hidden; position: relative;
+    margin-bottom: 20px;
+  }
+  .nft-art canvas { width: 100%; height: 100%; display: block; }
+
+  .nft-card-bottom {
+    display: flex; align-items: flex-end; justify-content: space-between;
+  }
+  .nft-name {
+    font-family: var(--font-head);
+    font-size: 20px; font-weight: 700; letter-spacing: -0.3px;
+  }
+  .nft-number { font-size: 12px; color: var(--muted); margin-top: 2px; font-family: var(--font-mono); }
+  .nft-badge-gasless {
+    background: rgba(54,240,168,0.12);
+    border: 1px solid rgba(54,240,168,0.25);
+    border-radius: 8px; padding: 5px 12px;
+    font-size: 11px; font-weight: 600;
+    color: var(--green); letter-spacing: 0.5px;
+  }
+
+  .nft-tags {
+    display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;
+  }
+  .tag {
+    background: rgba(79,143,255,0.08);
+    border: 1px solid rgba(79,143,255,0.18);
+    border-radius: 100px; padding: 5px 14px;
+    font-size: 12px; color: var(--muted);
+    font-family: var(--font-mono); letter-spacing: 0.3px;
+  }
+  .tag.green { background: rgba(54,240,168,0.08); border-color: rgba(54,240,168,0.18); color: var(--green); }
+  .tag.purple { background: rgba(168,124,255,0.08); border-color: rgba(168,124,255,0.18); color: var(--purple2); }
+
+  /* Mint Form */
+  .mint-form-wrap {
+    background: linear-gradient(145deg, #0e1020, #0a0b15);
+    border: 1px solid var(--border2);
+    border-radius: 24px; padding: 40px;
+    position: relative; overflow: hidden;
+  }
+  .mint-form-wrap::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(79,143,255,0.5), rgba(168,124,255,0.5), transparent);
+  }
+  .form-title {
+    font-family: var(--font-head);
+    font-size: 26px; font-weight: 700; letter-spacing: -0.5px;
+    margin-bottom: 6px;
+  }
+  .form-sub { font-size: 14px; color: var(--muted); margin-bottom: 32px; }
+
+  .form-group { margin-bottom: 20px; }
+  .form-label {
+    display: block; font-size: 13px; font-weight: 500;
+    color: rgba(200,205,255,0.7); margin-bottom: 8px; letter-spacing: 0.2px;
+  }
+  .form-input {
+    width: 100%; padding: 14px 18px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border2);
+    border-radius: 12px; color: var(--white);
+    font-size: 15px; font-family: var(--font-body);
+    outline: none; transition: border-color .2s, box-shadow .2s;
+  }
+  .form-input::placeholder { color: var(--muted2); }
+  .form-input:focus {
+    border-color: rgba(79,143,255,0.5);
+    box-shadow: 0 0 0 3px rgba(79,143,255,0.1), 0 0 24px rgba(79,143,255,0.1);
+  }
+
+  .chain-selector {
+    display: flex; gap: 10px;
+  }
+  .chain-option {
+    flex: 1; padding: 12px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    border-radius: 12px; cursor: pointer;
+    display: flex; align-items: center; gap: 10px;
+    transition: all .2s;
+  }
+  .chain-option.active {
+    border-color: rgba(79,143,255,0.45);
+    background: rgba(79,143,255,0.08);
+    box-shadow: 0 0 20px rgba(79,143,255,0.1);
+  }
+  .chain-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .chain-name { font-size: 13px; font-weight: 500; }
+  .chain-status { font-size: 11px; color: var(--green); margin-top: 1px; font-family: var(--font-mono); }
+
+  .cost-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 16px;
+    background: rgba(54,240,168,0.06);
+    border: 1px solid rgba(54,240,168,0.15);
+    border-radius: 12px; margin-bottom: 24px;
+  }
+  .cost-label { font-size: 13px; color: var(--muted); }
+  .cost-value {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; font-weight: 600; color: var(--green);
+    font-family: var(--font-mono);
+  }
+  .cost-strike {
+    font-size: 12px; color: var(--muted2);
+    text-decoration: line-through;
+  }
+  .ugf-badge {
+    font-size: 10px; font-weight: 600;
+    background: rgba(168,124,255,0.15);
+    border: 1px solid rgba(168,124,255,0.3);
+    border-radius: 6px; padding: 2px 8px;
+    color: var(--purple2); letter-spacing: 0.5px;
+  }
+
+  .btn-mint {
+    width: 100%; padding: 16px;
+    background: linear-gradient(135deg, var(--blue2), var(--purple));
+    border: none; border-radius: 14px; cursor: pointer;
+    font-size: 16px; font-weight: 600; color: #fff;
+    font-family: var(--font-head); letter-spacing: -0.2px;
+    box-shadow: 0 0 40px rgba(79,143,255,0.3), 0 0 80px rgba(124,92,252,0.15);
+    transition: all .25s; position: relative; overflow: hidden;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  .btn-mint::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent);
+    border-radius: inherit;
+  }
+  .btn-mint:hover {
+    box-shadow: 0 0 60px rgba(79,143,255,0.5), 0 0 100px rgba(124,92,252,0.25);
+    transform: translateY(-2px);
+  }
+  .btn-mint:active { transform: translateY(0); }
+
+  .form-disclaimer { font-size: 11.5px; color: var(--muted2); text-align: center; margin-top: 14px; }
+
+  /* ── HOW IT WORKS ── */
+  .how-section { padding: 100px 24px; background: var(--deep); }
+  .steps-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px;
+    margin-top: 56px;
+  }
+  .step-card {
+    background: linear-gradient(145deg, #0e1020, #0a0b15);
+    border: 1px solid var(--border);
+    border-radius: 20px; padding: 32px 28px;
+    position: relative; overflow: hidden;
+    transition: border-color .2s, transform .2s;
+  }
+  .step-card:hover { border-color: var(--border2); transform: translateY(-4px); }
+  .step-num {
+    font-family: var(--font-head);
+    font-size: 11px; font-weight: 700; letter-spacing: 2px;
+    color: var(--blue); margin-bottom: 20px;
+    text-transform: uppercase;
+  }
+  .step-icon {
+    width: 48px; height: 48px; border-radius: 14px;
+    background: rgba(79,143,255,0.1);
+    border: 1px solid rgba(79,143,255,0.2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; margin-bottom: 20px;
+  }
+  .step-title {
+    font-family: var(--font-head);
+    font-size: 20px; font-weight: 700; letter-spacing: -0.3px;
+    margin-bottom: 10px;
+  }
+  .step-desc { font-size: 14px; color: var(--muted); line-height: 1.65; }
+
+  /* ── SUCCESS SCREEN ── */
+  .success-section { padding: 120px 24px; text-align: center; }
+  .success-inner {
+    max-width: 640px; margin: 0 auto;
+    position: relative;
+  }
+  .success-ring {
+    width: 120px; height: 120px; border-radius: 50%;
+    background: linear-gradient(135deg, rgba(54,240,168,0.15), rgba(79,143,255,0.15));
+    border: 2px solid rgba(54,240,168,0.35);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 40px;
+    box-shadow: 0 0 60px rgba(54,240,168,0.2), 0 0 120px rgba(54,240,168,0.1);
+    animation: ringPulse 3s ease-in-out infinite;
+  }
+  @keyframes ringPulse {
+    0%,100% { box-shadow: 0 0 60px rgba(54,240,168,0.2), 0 0 120px rgba(54,240,168,0.1); }
+    50%      { box-shadow: 0 0 80px rgba(54,240,168,0.35), 0 0 160px rgba(54,240,168,0.15); }
+  }
+  .success-check { font-size: 48px; }
+  .success-title {
+    font-family: var(--font-head);
+    font-size: 48px; font-weight: 800; letter-spacing: -1.5px;
+    background: linear-gradient(135deg, var(--green), var(--cyan));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    margin-bottom: 12px;
+  }
+  .success-sub { font-size: 17px; color: var(--muted); margin-bottom: 40px; }
+
+  .certificate {
+    background: linear-gradient(145deg, #0e1020, #121428);
+    border: 1px solid var(--border2);
+    border-radius: 24px; padding: 32px;
+    position: relative; overflow: hidden;
+    box-shadow: 0 0 80px rgba(54,240,168,0.08);
+    text-align: left;
+  }
+  .certificate::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--blue), var(--purple2), var(--cyan), var(--green));
+  }
+  .cert-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 24px; padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+  }
+  .cert-logo-mark {
+    font-family: var(--font-head); font-size: 13px; font-weight: 700;
+    color: var(--muted); letter-spacing: 1px; text-transform: uppercase;
+  }
+  .cert-verified {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--green); font-family: var(--font-mono);
+  }
+  .cert-verified-dot { width: 7px; height: 7px; background: var(--green); border-radius: 50%; }
+  .cert-nft-row { display: flex; gap: 24px; align-items: center; }
+  .cert-nft-thumb {
+    width: 100px; height: 100px; border-radius: 16px; overflow: hidden; flex-shrink: 0;
+    border: 1px solid var(--border2);
+  }
+  .cert-nft-thumb canvas { width: 100%; height: 100%; display: block; }
+  .cert-details { flex: 1; }
+  .cert-name {
+    font-family: var(--font-head); font-size: 24px; font-weight: 800;
+    letter-spacing: -0.5px; margin-bottom: 6px;
+  }
+  .cert-meta { font-size: 13px; color: var(--muted); font-family: var(--font-mono); line-height: 1.8; }
+  .cert-meta strong { color: rgba(200,205,255,0.75); }
+  .cert-footer {
+    margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border);
+    display: flex; gap: 12px;
+  }
+  .cert-action {
+    flex: 1; padding: 12px;
+    border-radius: 10px; font-size: 13px; font-weight: 500;
+    cursor: pointer; transition: all .2s; text-align: center;
+    font-family: var(--font-body);
+  }
+  .cert-action.primary {
+    background: linear-gradient(135deg, var(--blue2), var(--purple));
+    border: none; color: #fff;
+  }
+  .cert-action.secondary {
+    background: transparent;
+    border: 1px solid var(--border2); color: var(--muted);
+  }
+
+  /* Confetti particles */
+  #confetti-canvas {
+    position: fixed; inset: 0; pointer-events: none; z-index: 999;
+    display: none;
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 40px 48px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .footer-brand { font-family: var(--font-head); font-size: 15px; font-weight: 600; }
+  .footer-brand span { color: var(--muted); font-weight: 400; font-size: 13px; margin-left: 12px; font-family: var(--font-body); }
+  .footer-links { display: flex; gap: 24px; }
+  .footer-links a { font-size: 13px; color: var(--muted); text-decoration: none; }
+  .footer-links a:hover { color: var(--white); }
+
+  /* ── SCROLL ANIMATION ── */
+  .reveal { opacity: 0; transform: translateY(30px); transition: opacity .6s ease, transform .6s ease; }
+  .reveal.visible { opacity: 1; transform: none; }
+
+  /* ── TECH STRIP ── */
+  .tech-strip {
+    padding: 28px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    overflow: hidden; position: relative;
+  }
+  .tech-scroll {
+    display: flex; gap: 48px; align-items: center;
+    animation: scrollLeft 20s linear infinite; width: max-content;
+  }
+  @keyframes scrollLeft { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  .tech-item {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 13px; font-weight: 500; color: var(--muted);
+    white-space: nowrap; letter-spacing: 0.3px;
+  }
+  .tech-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border2); }
+
+  @media (max-width: 768px) {
+    nav { padding: 0 20px; }
+    .nav-links { display: none; }
+    h1 { letter-spacing: -1.5px; }
+    .hero-stats { gap: 24px; flex-wrap: wrap; justify-content: center; }
+    .mint-grid { grid-template-columns: 1fr; }
+    .steps-grid { grid-template-columns: 1fr; }
+    footer { flex-direction: column; gap: 20px; }
+    .float-card:nth-child(1), .float-card:nth-child(3) { display: none; }
+    .float-card:nth-child(2) { right: 2%; }
+    .float-card:nth-child(4) { right: 2%; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">GaslessMint <span>// v0.1 BETA</span></div>
+  <div class="nav-links">
+    <a href="#how">How It Works</a>
+    <a href="#mint">Mint NFT</a>
+    <a href="#">Docs</a>
+  </div>
+  <button class="nav-cta" onclick="connectWallet()">⬡ Connect Wallet</button>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <canvas id="particle-canvas"></canvas>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+  <div class="floating-cards">
+    <div class="float-card">
+      <canvas class="float-card-art" id="fc1" width="80" height="80"></canvas>
+      <div class="float-card-label">Base Sepolia</div>
+      <div class="float-card-id">#0042</div>
+    </div>
+    <div class="float-card">
+      <canvas class="float-card-art" id="fc2" width="80" height="80"></canvas>
+      <div class="float-card-label">Gasless</div>
+      <div class="float-card-id">#0187</div>
+    </div>
+    <div class="float-card">
+      <canvas class="float-card-art" id="fc3" width="80" height="80"></canvas>
+      <div class="float-card-label">By UGF</div>
+      <div class="float-card-id">#0391</div>
+    </div>
+    <div class="float-card">
+      <canvas class="float-card-art" id="fc4" width="80" height="80"></canvas>
+      <div class="float-card-label">ERC-721</div>
+      <div class="float-card-id">#0056</div>
+    </div>
+  </div>
+
+  <div class="hero-badge">
+    <div class="badge-dot"></div>
+    Now Live on Base Sepolia · Powered by UGF
+  </div>
+  <h1>
+    <span class="h1-line1">Mint NFTs</span>
+    <span class="h1-line2">Without ETH</span>
+  </h1>
+  <p class="hero-sub">
+    <strong>UGF handles gas</strong> so users never need ETH in their wallet.
+    The most beginner-friendly NFT minting experience on Base.
+  </p>
+  <div class="hero-actions">
+    <button class="btn-primary" onclick="scrollToMint()">
+      <span class="wallet-icon">⬡</span> Connect Wallet & Mint
+    </button>
+    <button class="btn-secondary" onclick="scrollToHow()">How it works ↓</button>
+  </div>
+  <div class="hero-stats">
+    <div class="stat">
+      <div class="stat-num">0 ETH</div>
+      <div class="stat-label">Gas Required</div>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat">
+      <div class="stat-num">~3s</div>
+      <div class="stat-label">Mint Time</div>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat">
+      <div class="stat-num">100%</div>
+      <div class="stat-label">Beginner Friendly</div>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat">
+      <div class="stat-num">Base</div>
+      <div class="stat-label">Network</div>
+    </div>
+  </div>
+</section>
+
+<!-- TECH STRIP -->
+<div class="tech-strip">
+  <div class="tech-scroll" id="techScroll"></div>
+</div>
+
+<!-- HOW IT WORKS -->
+<section class="how-section" id="how">
+  <div class="container">
+    <div class="section-head reveal">
+      <div class="section-label">Process</div>
+      <h2 class="section-title">How it works</h2>
+      <p class="section-desc">Three steps. No ETH needed. UGF sponsors your gas fees through Mock USD.</p>
+    </div>
+    <div class="steps-grid">
+      <div class="step-card reveal">
+        <div class="step-num">Step 01</div>
+        <div class="step-icon">🔗</div>
+        <div class="step-title">Connect Your Wallet</div>
+        <p class="step-desc">Link MetaMask or any Web3 wallet. No ETH required — zero gas balance is perfectly fine to start minting.</p>
+      </div>
+      <div class="step-card reveal" style="transition-delay:.1s">
+        <div class="step-num">Step 02</div>
+        <div class="step-icon">✍️</div>
+        <div class="step-title">Enter Your Name</div>
+        <p class="step-desc">Personalize your NFT. Your name becomes part of the on-chain metadata, making it uniquely yours forever.</p>
+      </div>
+      <div class="step-card reveal" style="transition-delay:.2s">
+        <div class="step-num">Step 03</div>
+        <div class="step-icon">⚡</div>
+        <div class="step-title">UGF Pays Your Gas</div>
+        <p class="step-desc">Our Universal Gas Fund covers fees using Mock USD behind the scenes. You sign once, we handle the rest instantly.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- NFT MINTING SCREEN -->
+<section class="section" id="mint">
+  <div class="container">
+    <div class="section-head reveal">
+      <div class="section-label">Mint</div>
+      <h2 class="section-title">Create Your NFT</h2>
+      <p class="section-desc">Fill in your details and mint directly to Base Sepolia — completely gasless.</p>
+    </div>
+    <div class="mint-grid">
+      <!-- NFT Preview -->
+      <div class="nft-preview-wrap reveal">
+        <div class="nft-card-3d" id="mainNftCard">
+          <div class="nft-card-glow"></div>
+          <div class="nft-art">
+            <canvas id="nft-canvas" width="400" height="400"></canvas>
+          </div>
+          <div class="nft-card-bottom">
+            <div>
+              <div class="nft-name" id="nft-display-name">Your Name Here</div>
+              <div class="nft-number">Base Sepolia · ERC-721 · #????</div>
+            </div>
+            <div class="nft-badge-gasless">Gasless ⚡</div>
+          </div>
+        </div>
+        <div class="nft-tags">
+          <span class="tag green">⚡ Gasless</span>
+          <span class="tag">🎓 Beginner Friendly</span>
+          <span class="tag purple">⬡ Powered by UGF</span>
+          <span class="tag">Base Sepolia</span>
+        </div>
+      </div>
+
+      <!-- Mint Form -->
+      <div class="mint-form-wrap reveal" style="transition-delay:.15s">
+        <div class="form-title">Mint Your NFT</div>
+        <div class="form-sub">No ETH needed · UGF covers your gas fees</div>
+
+        <div class="form-group">
+          <label class="form-label">Network</label>
+          <div class="chain-selector">
+            <div class="chain-option active">
+              <div class="chain-dot" style="background:#0052ff"></div>
+              <div>
+                <div class="chain-name">Base Sepolia</div>
+                <div class="chain-status">● LIVE</div>
+              </div>
+            </div>
+            <div class="chain-option" style="opacity:.45;cursor:not-allowed">
+              <div class="chain-dot" style="background:#627eea"></div>
+              <div>
+                <div class="chain-name">Ethereum</div>
+                <div class="chain-status" style="color:var(--muted)">Soon™</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="nftName">Your Name (appears on NFT)</label>
+          <input class="form-input" type="text" id="nftName" placeholder="e.g. Satoshi Nakamoto" maxlength="32" oninput="updatePreview(this.value)">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="walletAddr">Wallet Address</label>
+          <input class="form-input" type="text" id="walletAddr" placeholder="0x..." style="font-family:var(--font-mono);font-size:13px">
+        </div>
+
+        <div class="cost-row">
+          <div class="cost-label">Gas Fee</div>
+          <div class="cost-value">
+            <span class="cost-strike">0.002 ETH</span>
+            FREE via
+            <span class="ugf-badge">UGF</span>
+          </div>
+        </div>
+
+        <div class="cost-row" style="margin-bottom:28px;background:rgba(79,143,255,0.06);border-color:rgba(79,143,255,0.18)">
+          <div class="cost-label">Mint Cost</div>
+          <div class="cost-value" style="color:var(--blue)">
+            1.00 Mock USD <span style="color:var(--muted);font-weight:400;font-size:11px">· Testnet Only</span>
+          </div>
+        </div>
+
+        <button class="btn-mint" onclick="triggerMint()">
+          <span>⬡</span> Mint NFT with Mock USD
+        </button>
+        <div class="form-disclaimer">Transactions on Base Sepolia testnet · Not real money · Powered by UGF Protocol</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SUCCESS SCREEN -->
+<section class="success-section" id="success" style="display:none">
+  <div class="success-inner">
+    <div class="success-ring">
+      <div class="success-check">✓</div>
+    </div>
+    <h2 class="success-title">NFT Minted Successfully!</h2>
+    <p class="success-sub">Your NFT is now live on Base Sepolia. Zero ETH was used. UGF handled everything.</p>
+
+    <div class="certificate">
+      <div class="cert-header">
+        <div class="cert-logo-mark">⬡ GaslessMint · Certificate of Mint</div>
+        <div class="cert-verified"><div class="cert-verified-dot"></div> On-chain Verified</div>
+      </div>
+      <div class="cert-nft-row">
+        <div class="cert-nft-thumb">
+          <canvas id="cert-canvas" width="100" height="100"></canvas>
+        </div>
+        <div class="cert-details">
+          <div class="cert-name" id="cert-name">Your Name</div>
+          <div class="cert-meta">
+            <strong>Token ID</strong> · #<span id="cert-id">0000</span><br>
+            <strong>Network</strong> · Base Sepolia (Chain 84532)<br>
+            <strong>Gas Paid</strong> · <span style="color:var(--green)">$0.00 by UGF ⚡</span><br>
+            <strong>Tx Hash</strong> · <span id="cert-hash" style="color:var(--blue)">0x...</span>
+          </div>
+        </div>
+      </div>
+      <div class="cert-footer">
+        <button class="cert-action primary" onclick="viewOnChain()">View on Basescan →</button>
+        <button class="cert-action secondary" onclick="mintAnother()">Mint Another</button>
+        <button class="cert-action secondary" onclick="shareNFT()">Share 🔗</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-brand">GaslessMint <span>Built for Web3 Hackathon 2025 · Powered by UGF Protocol</span></div>
+  <div class="footer-links">
+    <a href="#">GitHub</a>
+    <a href="#">Docs</a>
+    <a href="#">Base Sepolia</a>
+    <a href="#">UGF Protocol</a>
+  </div>
+</footer>
+
+<canvas id="confetti-canvas"></canvas>
+
+<script>
+// ── Particle Background ──
+(function() {
+  const canvas = document.getElementById('particle-canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, particles;
+
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', () => { resize(); initParticles(); });
+
+  function initParticles() {
+    particles = Array.from({length: 80}, () => ({
+      x: Math.random() * W, y: Math.random() * H,
+      r: Math.random() * 1.5 + 0.3,
+      vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3,
+      alpha: Math.random() * 0.5 + 0.1,
+      color: Math.random() > 0.5 ? '#4f8fff' : '#7c5cfc'
+    }));
+  }
+  initParticles();
+
+  // Connections
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    // Draw connections
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        if (dist < 140) {
+          ctx.beginPath();
+          ctx.strokeStyle = `rgba(79,143,255,${0.06 * (1 - dist/140)})`;
+          ctx.lineWidth = 0.5;
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.stroke();
+        }
+      }
+    }
+    // Draw particles
+    particles.forEach(p => {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+      ctx.fillStyle = p.color + Math.round(p.alpha*255).toString(16).padStart(2,'0');
+      ctx.fill();
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0) p.x = W; if (p.x > W) p.x = 0;
+      if (p.y < 0) p.y = H; if (p.y > H) p.y = 0;
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ── Generative NFT Art ──
+function generateNFTArt(canvas, seed, w, h) {
+  const ctx = canvas.getContext('2d');
+  canvas.width = w || 400; canvas.height = h || 400;
+  const W = canvas.width, H = canvas.height;
+  const rng = (n) => { seed = (seed * 1664525 + 1013904223) & 0xffffffff; return (seed >>> 0) / 0xffffffff * n; };
+
+  // Background gradient
+  const bg = ctx.createLinearGradient(0,0,W,H);
+  const hue1 = rng(360), hue2 = (hue1 + 60 + rng(120)) % 360;
+  bg.addColorStop(0, `hsl(${hue1},60%,10%)`);
+  bg.addColorStop(1, `hsl(${hue2},60%,12%)`);
+  ctx.fillStyle = bg;
+  ctx.fillRect(0,0,W,H);
+
+  // Geometric shapes
+  const numShapes = 6 + Math.floor(rng(6));
+  for (let i = 0; i < numShapes; i++) {
+    const x = rng(W), y = rng(H), r = 20 + rng(80);
+    const hue = (hue1 + rng(180)) % 360;
+    const type = Math.floor(rng(3));
+    ctx.save();
+    ctx.globalAlpha = 0.15 + rng(0.35);
+    ctx.fillStyle = `hsl(${hue},80%,65%)`;
+    ctx.beginPath();
+    if (type === 0) { ctx.arc(x, y, r, 0, Math.PI*2); }
+    else if (type === 1) { ctx.rect(x-r/2, y-r/2, r, r); }
+    else { for(let j=0;j<6;j++){const a=j*Math.PI/3;j===0?ctx.moveTo(x+r*Math.cos(a),y+r*Math.sin(a)):ctx.lineTo(x+r*Math.cos(a),y+r*Math.sin(a));} ctx.closePath(); }
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Glowing center orb
+  const grd = ctx.createRadialGradient(W/2, H/2, 0, W/2, H/2, W*0.4);
+  grd.addColorStop(0, `hsla(${hue1+180},90%,70%,0.4)`);
+  grd.addColorStop(0.5, `hsla(${hue2},80%,55%,0.15)`);
+  grd.addColorStop(1, 'transparent');
+  ctx.fillStyle = grd;
+  ctx.fillRect(0,0,W,H);
+
+  // Grid lines
+  ctx.strokeStyle = `hsla(${hue1},60%,70%,0.08)`;
+  ctx.lineWidth = 0.5;
+  const step = W/8;
+  for (let x = 0; x <= W; x += step) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+  for (let y = 0; y <= H; y += step) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+}
+
+// Generate arts for floating cards
+[['fc1',111],['fc2',222],['fc3',333],['fc4',444]].forEach(([id,seed]) => {
+  const c = document.getElementById(id);
+  if (c) generateNFTArt(c, seed, 80, 80);
+});
+
+// Main NFT canvas
+let currentSeed = Date.now();
+generateNFTArt(document.getElementById('nft-canvas'), currentSeed, 400, 400);
+
+function updatePreview(name) {
+  const display = document.getElementById('nft-display-name');
+  display.textContent = name.trim() || 'Your Name Here';
+  // Regenerate art when name changes
+  if (name.trim()) {
+    let seed = 0;
+    for (let i = 0; i < name.length; i++) seed = (seed * 31 + name.charCodeAt(i)) | 0;
+    currentSeed = Math.abs(seed) || Date.now();
+    generateNFTArt(document.getElementById('nft-canvas'), currentSeed, 400, 400);
+  }
+}
+
+// ── Tech Strip ──
+const techItems = [
+  'Base Sepolia Testnet', '⬡', 'ERC-721 Standard', '⬡',
+  'Universal Gas Fund', '⬡', 'Paymaster Protocol', '⬡',
+  'Mock USD Sponsorship', '⬡', 'Gasless Transactions', '⬡',
+  'Web3 Onboarding', '⬡', 'Zero ETH Required', '⬡',
+  'Base Sepolia Testnet', '⬡', 'ERC-721 Standard', '⬡',
+  'Universal Gas Fund', '⬡', 'Paymaster Protocol', '⬡',
+  'Mock USD Sponsorship', '⬡', 'Gasless Transactions', '⬡',
+  'Web3 Onboarding', '⬡', 'Zero ETH Required', '⬡',
+];
+const strip = document.getElementById('techScroll');
+techItems.forEach(t => {
+  const el = document.createElement('div');
+  el.className = 'tech-item';
+  if (t === '⬡') { el.innerHTML = '<div class="tech-dot"></div>'; }
+  else { el.textContent = t; }
+  strip.appendChild(el);
+});
+
+// ── Scroll Reveal ──
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); observer.unobserve(e.target); }});
+}, { threshold: 0.1 });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// ── Navigation Actions ──
+function scrollToMint() { document.getElementById('mint').scrollIntoView({behavior:'smooth'}); }
+function scrollToHow()  { document.getElementById('how').scrollIntoView({behavior:'smooth'}); }
+function connectWallet() { document.getElementById('walletAddr').value = '0x' + Array.from({length:40},()=>'0123456789abcdef'[Math.floor(Math.random()*16)]).join(''); scrollToMint(); }
+
+// ── Mint Action ──
+function triggerMint() {
+  const name = document.getElementById('nftName').value.trim();
+  if (!name) { document.getElementById('nftName').focus(); return; }
+  const btn = document.querySelector('.btn-mint');
+  btn.style.opacity = '0.7'; btn.textContent = '⏳ Minting on Base...';
+
+  // Simulate tx
+  setTimeout(() => {
+    btn.textContent = '✓ Transaction Sent!';
+    setTimeout(() => {
+      showSuccess(name);
+    }, 800);
+  }, 2400);
+}
+
+function showSuccess(name) {
+  document.getElementById('success').style.display = 'block';
+  document.getElementById('success').scrollIntoView({behavior:'smooth'});
+
+  const tokenId = String(Math.floor(Math.random()*9000)+100).padStart(4,'0');
+  const hash = '0x' + Array.from({length:64},()=>'0123456789abcdef'[Math.floor(Math.random()*16)]).join('');
+
+  document.getElementById('cert-name').textContent = name;
+  document.getElementById('cert-id').textContent = tokenId;
+  document.getElementById('cert-hash').textContent = hash.slice(0,16) + '...';
+
+  // Render cert thumbnail with same art
+  generateNFTArt(document.getElementById('cert-canvas'), currentSeed, 100, 100);
+
+  // Trigger confetti
+  launchConfetti();
+}
+
+function mintAnother() {
+  document.getElementById('success').style.display = 'none';
+  document.getElementById('nftName').value = '';
+  updatePreview('');
+  const btn = document.querySelector('.btn-mint');
+  btn.style.opacity = '1'; btn.innerHTML = '<span>⬡</span> Mint NFT with Mock USD';
+  document.getElementById('mint').scrollIntoView({behavior:'smooth'});
+}
+
+function viewOnChain() { alert('Would open Basescan in a real deployment!'); }
+function shareNFT() { navigator.clipboard.writeText(window.location.href).catch(()=>{}); alert('Link copied!'); }
+
+// ── Confetti ──
+function launchConfetti() {
+  const canvas = document.getElementById('confetti-canvas');
+  canvas.style.display = 'block';
+  canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+  const ctx = canvas.getContext('2d');
+  const colors = ['#4f8fff','#7c5cfc','#36d1f0','#36f0a8','#a87cff','#f0f036','#ff6fa8'];
+  const pieces = Array.from({length:160}, () => ({
+    x: Math.random()*canvas.width, y: -20,
+    r: 4+Math.random()*6, vx:(Math.random()-0.5)*4, vy:2+Math.random()*5,
+    rot:Math.random()*360, rotV:(Math.random()-0.5)*8,
+    color:colors[Math.floor(Math.random()*colors.length)],
+    alpha:1, shape:Math.random()>.5?'rect':'circle'
+  }));
+
+  let frame = 0;
+  function animConf() {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    pieces.forEach(p => {
+      ctx.save(); ctx.globalAlpha = p.alpha;
+      ctx.translate(p.x,p.y); ctx.rotate(p.rot*Math.PI/180);
+      ctx.fillStyle = p.color;
+      if (p.shape==='rect') ctx.fillRect(-p.r,-p.r/2,p.r*2,p.r);
+      else { ctx.beginPath(); ctx.arc(0,0,p.r,0,Math.PI*2); ctx.fill(); }
+      ctx.restore();
+      p.x += p.vx; p.y += p.vy; p.vy += 0.12; p.rot += p.rotV;
+      if (frame > 80) p.alpha -= 0.012;
+    });
+    frame++;
+    if (pieces.some(p=>p.alpha>0)) requestAnimationFrame(animConf);
+    else { canvas.style.display='none'; ctx.clearRect(0,0,canvas.width,canvas.height); }
+  }
+  animConf();
+}
+</script>
+</body>
+</html>
